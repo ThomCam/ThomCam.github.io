@@ -2,49 +2,46 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>ThoCam Live</title>
+<title>ThoCam Live</title>
 </head>
 <body>
+<h1>ThoCam Live</h1>
+<p id="status">Connecting...</p>
+<h4>Location: Regent park</h4>
+<h5>Made by Thomax</h5>
+<img id="livePhoto" width="800" height="450">
 
-    <h1>ThoCam Live</h1>
-    <p id="status">Connecting...</p>
+<script>
+const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
 
-    <div style="width: 640px; height: 360px; border: 1px solid black;">
-        <img id="livePhoto" width="640" height="360">
-    </div>
+let lastPhoto = "";
 
-    <script>
-        const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
+async function updatePhotos() {
+try {
+const response = await fetch(API_BASE + "/api/photos");
+const files = await response.json();
 
-        let lastPhoto = "";
+if (files.length > 0) {
+const newest = files[files.length - 1];
 
-        async function updatePhotos() {
-            try {
-                const response = await fetch(API_BASE + "/api/photos");
-                const files = await response.json();
+if (newest !== lastPhoto) {
+lastPhoto = newest;
+document.getElementById("livePhoto").src =
+API_BASE + "/photos/" + newest;
+}
 
-                if (files.length > 0) {
-                    const newest = files[files.length - 1];
+document.getElementById("status").textContent = "Live";
+} else {
+document.getElementById("status").textContent = "Waiting for photos...";
+}
+} catch (error) {
+document.getElementById("status").textContent = "Disconnected";
+}
 
-                    if (newest !== lastPhoto) {
-                        lastPhoto = newest;
-                        document.getElementById("livePhoto").src =
-                            API_BASE + "/photos/" + newest;
-                    }
+setTimeout(updatePhotos, 2000);
+}
 
-                    document.getElementById("status").textContent = "Live";
-                } else {
-                    document.getElementById("status").textContent = "Waiting for photos...";
-                }
-            } catch (error) {
-                document.getElementById("status").textContent = "Disconnected";
-            }
-
-            setTimeout(updatePhotos, 2000);
-        }
-
-        updatePhotos();
-    </script>
-
+updatePhotos();
+</script>
 </body>
 </html>
