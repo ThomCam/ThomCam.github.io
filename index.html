@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ThoCam Live</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    img {
+      width: 100%;
+      max-width: 800px;
+      display: block;
+      margin-bottom: 12px;
+    }
+    .photo {
+      margin-bottom: 25px;
+    }
+  </style>
+</head>
+<body>
+  <h1>ThoCam Live</h1>
+  <p id="status">Connecting...</p>
+  <div id="photos"></div>
+
+  <script>
+    const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
+    let lastPhotoList = "";
+
+    async function updatePhotos() {
+      const status = document.getElementById("status");
+
+      try {
+        const response = await fetch(API_BASE + "/api/photos", {
+          cache: "no-store"
+        });
+
+        if (!response.ok) throw new Error("Server error");
+
+        const files = await response.json();
+        const latest = files.slice(-200).reverse();
+        const currentPhotoList = JSON.stringify(latest);
+
+        if (currentPhotoList !== lastPhotoList) {
+          lastPhotoList = currentPhotoList;
+
+          document.getElementById("photos").innerHTML =
+            latest.map((file, index) => `
+              <div class="photo">
+                <p>Photo ${files.length - index}</p>
+                <img
+                  src="${API_BASE}/photos/${encodeURIComponent(file)}"
+                  alt="ThoCam photo"
+                  loading="lazy"
+                >
+              </div>
+            `).join("");
+        }
+
+        status.textContent =
+          "Live • " + latest.length + " photos • Refreshes every 2 seconds";
+      } catch (error) {
+        status.textContent = "Waiting for ThoCam connection...";
+      } finally {
+        setTimeout(updatePhotos, 2000);
+      }
+    }
+
+    updatePhotos();
+  </script>
+</body>
+</html>
