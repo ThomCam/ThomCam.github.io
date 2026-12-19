@@ -1,69 +1,50 @@
+
 <!DOCTYPE html>
 <html>
 <head>
-  <title>ThoCam Live</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    img {
-      width: 100%;
-      max-width: 800px;
-      display: block;
-      margin-bottom: 12px;
-    }
-    .photo {
-      margin-bottom: 25px;
-    }
-  </style>
+    <title>ThoCam Live</title>
 </head>
 <body>
-  <h1>ThoCam Live</h1>
-  <p id="status">Connecting...</p>
-  <div id="photos"></div>
 
-  <script>
-    const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
-    let lastPhotoList = "";
+    <h1>ThoCam Live</h1>
+    <p id="status">Connecting...</p>
 
-    async function updatePhotos() {
-      const status = document.getElementById("status");
+    <div style="width: 640px; height: 360px; border: 1px solid black;">
+        <img id="livePhoto" width="640" height="360">
+    </div>
 
-      try {
-        const response = await fetch(API_BASE + "/api/photos", {
-          cache: "no-store"
-        });
+    <script>
+        const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
 
-        if (!response.ok) throw new Error("Server error");
+        let lastPhoto = "";
 
-        const files = await response.json();
-        const latest = files.slice(-200).reverse();
-        const currentPhotoList = JSON.stringify(latest);
+        async function updatePhotos() {
+            try {
+                const response = await fetch(API_BASE + "/api/photos");
+                const files = await response.json();
 
-        if (currentPhotoList !== lastPhotoList) {
-          lastPhotoList = currentPhotoList;
+                if (files.length > 0) {
+                    const newest = files[files.length - 1];
 
-          document.getElementById("photos").innerHTML =
-            latest.map((file, index) => `
-              <div class="photo">
-                <p>Photo ${files.length - index}</p>
-                <img
-                  src="${API_BASE}/photos/${encodeURIComponent(file)}"
-                  alt="ThoCam photo"
-                  loading="lazy"
-                >
-              </div>
-            `).join("");
+                    if (newest !== lastPhoto) {
+                        lastPhoto = newest;
+                        document.getElementById("livePhoto").src =
+                            API_BASE + "/photos/" + newest;
+                    }
+
+                    document.getElementById("status").textContent = "Live";
+                } else {
+                    document.getElementById("status").textContent = "Waiting for photos...";
+                }
+            } catch (error) {
+                document.getElementById("status").textContent = "Disconnected";
+            }
+
+            setTimeout(updatePhotos, 2000);
         }
 
-        status.textContent =
-          "Live • " + latest.length + " photos • Refreshes every 2 seconds";
-      } catch (error) {
-        status.textContent = "Waiting for ThoCam connection...";
-      } finally {
-        setTimeout(updatePhotos, 2000);
-      }
-    }
+        updatePhotos();
+    </script>
 
-    updatePhotos();
-  </script>
 </body>
 </html>
