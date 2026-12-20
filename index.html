@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html>
 <head>
@@ -9,26 +9,58 @@
 <p id="status">Connecting...</p>
 <h4>Location: Regent park</h4>
 <h5>Made by Thomax</h5>
-<img id="livePhoto" width="860" height="570">
+<canvas id="livePhoto" width="860" height="570" style="width:860px;height:570px;"></canvas>
+<p id="lastSaved">Last photo saved: None</p>
 <h3>Updates every 2 seconds</h3>
 
 <script>
 const API_BASE = "https://mit-jelsoft-exclude-parliament.trycloudflare.com";
 
 let lastPhoto = "";
+let lastSavedTime = "None";
+let checking = false;
+
+const canvas = document.getElementById("livePhoto");
+const ctx = canvas.getContext("2d");
 
 async function updatePhotos() {
+if (checking) return;
+checking = true;
+
 try {
-const response = await fetch(API_BASE + "/api/photos");
+const response = await fetch(API_BASE + "/api/photos", {cache:"no-store"});
+if (!response.ok) throw new Error("Disconnected");
+
 const files = await response.json();
 
 if (files.length > 0) {
 const newest = files[files.length - 1];
 
 if (newest !== lastPhoto) {
+const image = new Image();
+image.src = API_BASE + "/photos/" + encodeURIComponent(newest);
+
+await new Promise((resolve, reject) => {
+image.onload = resolve;
+image.onerror = reject;
+});
+
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+const timestamp = new Date(Number(newest.split("-")[0])).toLocaleString();
+
+ctx.font = "14px Arial";
+const textWidth = ctx.measureText(timestamp).width;
+ctx.fillStyle = "black";
+ctx.fillRect(5, 5, textWidth + 12, 24);
+ctx.fillStyle = "white";
+ctx.fillText(timestamp, 11, 22);
+
 lastPhoto = newest;
-document.getElementById("livePhoto").src =
-API_BASE + "/photos/" + newest;
+lastSavedTime = timestamp;
+
+document.getElementById("lastSaved").textContent = "Last photo saved: " + lastSavedTime;
 }
 
 document.getElementById("status").textContent = "Live";
@@ -37,12 +69,15 @@ document.getElementById("status").textContent = "Waiting for photos...";
 }
 } catch (error) {
 document.getElementById("status").textContent = "Disconnected";
-}
-
+} finally {
+checking = false;
+document.getElementById("lastSaved").textContent = "Last photo saved: " + lastSavedTime;
 setTimeout(updatePhotos, 2000);
+}
 }
 
 updatePhotos();
 </script>
 </body>
 </html>
+```
